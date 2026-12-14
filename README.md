@@ -153,21 +153,30 @@ The three multi-hop comparison questions (M1, M2, M3) were the specific target o
 
 ### RAGAS metric scores
 
-RAGAS scoring requires ~4 additional LLM calls per question (60 calls total for 15 questions), which exceeds Groq's free-tier daily budget (200K tokens/day) in a single run — scoring is genuinely partial as a result, not a shortcut.
+The committed evaluation summary is in `eval_summary_breakdown.json` (generated 2026-09-01) and covers **15 questions** using `openai/gpt-oss-120b`.
 
-**Scored on the full production model (`openai/gpt-oss-120b`), full context, no truncation:**
+| Recorded result | Value |
+|---|---:|
+| Questions in evaluation | 15 |
+| Correctly answered | 11 |
+| Correct refusals | 2 |
+| Over-cautious refusals | 2 |
+| Overall raw answer relevancy | **0.7796** |
+| Refusal accuracy | **0.50** |
 
-| Question | Faithfulness | Answer Relevancy | Context Precision | Context Recall |
-|---|---|---|---|---|
-| F1 | 1.000 | 0.9149 | 1.000 | 1.000 |
-| F2 | 1.000 | 0.9467 | 0.250 | 1.000 |
-| F3 | 0.6667 | 0.9481 | — | — |
+The JSON summary records faithfulness, context precision, and context recall as `null` for the aggregate run. They are therefore **not reported as aggregate scores**. The README's earlier partial per-question examples (F1–F3) are not a complete evaluation and should not be read as representative overall performance.
 
-*(F3's remaining cells weren't scored before the daily quota was exhausted; scoring is ongoing.)*
+The 11 answered questions are F1–F5, G1, G3–G5, M2, and M3. The four refusals are G2, M1, O1, and O2; O1 and O2 are the two correct out-of-corpus refusals, while G2 and M1 are over-cautious refusals. This distinction matters: a system can avoid unsupported answers yet still fail to answer a question that is within scope.
 
-**Reading these numbers correctly:** on questions the system actually commits to answering, faithfulness and relevancy are consistently high (0.95+ relevancy, near-perfect faithfulness on 2 of 3 scored questions). A separate, earlier partial run across a wider "answered-only" subset (7 questions, prior to the final retrieval fixes) averaged **faithfulness 0.903, answer relevancy 0.745, context precision 0.636, context recall 1.000** — included here for a broader (if slightly dated) picture, since it predates the Delhi Act chunking and cross-document retrieval fixes described above.
+The three multi-hop questions (M1–M3) remain mixed: M2 and M3 were answered, while M1 (Central vs Delhi response time limits) was still refused. See [Known limitations](#known-limitations).
 
-**Why raw all-15 RAGAS averages aren't reported as a single headline number:** faithfulness scoring gives a `0.0` to any correctly-refused question (a refusal makes no factual claims, so there's nothing to be "faithful" to) — this drags a naive all-question average down in a way that actually penalizes correct behavior. Reporting answered-only scores alongside the separate refusal-accuracy metric is the fairer, more honest breakdown.
+**Evaluation scope and caveats**
+- The test set is a small, hand-written 15-question set, not a statistically representative legal benchmark.
+- RAGAS scoring is partial because the configured free-tier API quota did not cover every requested metric/question combination.
+- Scores from earlier answered-only subsets or individual questions are historical diagnostics, not comparable substitutes for the committed aggregate summary.
+- No claim of production-grade legal accuracy is made. Validate all answers and citations against the source Acts and judgments.
+
+For the metric definitions, recorded artifacts, interpretation notes, and a repeatable evaluation checklist, see [docs/evaluation.md](docs/evaluation.md).
 
 ---
 
